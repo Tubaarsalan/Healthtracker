@@ -1,0 +1,166 @@
+package application;
+
+import javafx.application.Application;
+import javafx.scene.Scene;
+import javafx.scene.chart.LineChart;
+import javafx.scene.chart.NumberAxis;
+import javafx.scene.chart.XYChart;
+import javafx.scene.control.*;
+import javafx.scene.layout.VBox;
+import javafx.stage.Stage;
+
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+
+public class MainApp extends Application {
+
+    private HealthTracker tracker = new HealthTracker();
+
+    @Override
+    public void start(Stage stage) {
+        TextField weightField = new TextField();
+        weightField.setPromptText("Enter Weight (kg)");
+
+        Button addWeightBtn = new Button("Add Weight");
+        TextArea reportArea = new TextArea();
+        reportArea.setEditable(false);
+
+        addWeightBtn.setOnAction(e -> {
+            try {
+                double weight = Double.parseDouble(weightField.getText());
+                tracker.addRecord(new WeightRecord(LocalDate.now(), weight));
+                updateReport(reportArea);
+                weightField.clear();
+            } catch (NumberFormatException ex) {
+                showAlert("Invalid input", "Please enter a valid number.");
+            }
+        });
+
+        NumberAxis xAxis = new NumberAxis();
+        NumberAxis yAxis = new NumberAxis();
+        xAxis.setLabel("Entry No");
+        yAxis.setLabel("Weight (kg)");
+
+        LineChart<Number, Number> chart = new LineChart<>(xAxis, yAxis);
+        chart.setTitle("Weight Progress");
+
+        Button chartBtn = new Button("Generate Chart");
+        chartBtn.setOnAction(e -> updateChart(chart));
+
+        VBox root = new VBox(10, weightField, addWeightBtn, chartBtn, chart, reportArea);
+        root.setStyle("-fx-padding: 15");
+
+        stage.setTitle("Health Tracker System");
+        stage.setScene(new Scene(root, 600, 600));
+        stage.show();
+    }
+
+    private void updateReport(TextArea area) {
+        area.clear();
+        for (HealthRecord r : tracker.getRecords()) {
+            area.appendText(r.getDate() + " → " + r.getSummary() + "\n");
+        }
+    }
+
+    private void updateChart(LineChart<Number, Number> chart) {
+        chart.getData().clear();
+        XYChart.Series<Number, Number> series = new XYChart.Series<>();
+        series.setName("Weight");
+
+        int i = 1;
+        for (HealthRecord r : tracker.getRecords()) {
+            if (r instanceof WeightRecord) {
+                series.getData().add(
+                        new XYChart.Data<>(i++, ((WeightRecord) r).getWeight())
+                );
+            }
+        }
+        chart.getData().add(series);
+    }
+
+    private void showAlert(String title, String msg) {
+        Alert alert = new Alert(Alert.AlertType.ERROR);
+        alert.setTitle(title);
+        alert.setContentText(msg);
+        alert.show();
+    }
+
+    public static void main(String[] args) {
+        launch(args);
+    }
+}
+
+class HealthTracker {
+    private List<HealthRecord> records = new ArrayList<>();
+
+    public void addRecord(HealthRecord record) {
+        records.add(record);
+    }
+
+    public List<HealthRecord> getRecords() {
+        return records;
+    }
+}
+
+abstract class HealthRecord {
+    private LocalDate date;
+
+    public HealthRecord(LocalDate date) {
+        this.date = date;
+    }
+
+    public LocalDate getDate() {
+        return date;
+    }
+
+    public abstract String getSummary();
+}
+
+class WeightRecord extends HealthRecord {
+    private double weight;
+
+    public WeightRecord(LocalDate date, double weight) {
+        super(date);
+        this.weight = weight;
+    }
+
+    public double getWeight() {
+        return weight;
+    }
+
+    @Override
+    public String getSummary() {
+        return "Weight: " + weight + " kg";
+    }
+}
+
+class ActivityRecord extends HealthRecord {
+    private int steps;
+
+    public ActivityRecord(LocalDate date, int steps) {
+        super(date);
+        this.steps = steps;
+    }
+
+    @Override
+    public String getSummary() {
+        return "Steps: " + steps;
+    }
+}
+
+class BpRecord extends HealthRecord {
+    private int systolic;
+    private int diastolic;
+
+    public BpRecord(LocalDate date, int systolic, int diastolic) {
+        super(date);
+        this.systolic = systolic;
+        this.diastolic = diastolic;
+    }
+
+    @Override
+    public String getSummary() {
+        return "BP: " + systolic + "/" + diastolic;
+    }
+}
